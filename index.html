@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Templates - Sistema de Respuestas</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 25px;
+            text-align: center;
+            font-size: 24px;
+            font-weight: bold;
+        }
+
+        .main-content {
+            display: grid;
+            grid-template-columns: 250px 1fr;
+            min-height: 600px;
+        }
+
+        .sidebar {
+            background: #f8f9fa;
+            border-right: 2px solid #e0e0e0;
+            padding: 20px;
+            overflow-y: auto;
+            max-height: calc(100vh - 200px);
+        }
+
+        .content-area {
+            padding: 30px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .btn-category {
+            width: 100%;
+            padding: 12px 15px;
+            margin-bottom: 10px;
+            background: white;
+            border: 2px solid #667eea;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+            color: #667eea;
+            transition: all 0.3s;
+            text-align: left;
+        }
+
+        .btn-category:hover {
+            background: #667eea;
+            color: white;
+            transform: translateX(5px);
+        }
+
+        .btn-category.active {
+            background: #667eea;
+            color: white;
+        }
+
+        .subcategories {
+            display: none;
+            padding: 15px;
+            background: white;
+            border-radius: 8px;
+            margin-bottom: 15px;
+        }
+
+        .subcategories.active {
+            display: block;
+        }
+
+        .subcategory-title {
+            font-weight: bold;
+            color: #667eea;
+            margin-bottom: 10px;
+            font-size: 16px;
+        }
+
+        .btn-subcategory {
+            width: 100%;
+            padding: 8px 12px;
+            margin-bottom: 8px;
+            background: #f0f0f0;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 13px;
+            transition: all 0.2s;
+            text-align: left;
+        }
+
+        .btn-subcategory:hover {
+            background: #764ba2;
+            color: white;
+        }
+
+        .text-display {
+            background: #f8f9fa;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            padding: 25px;
+            min-height: 300px;
+            font-size: 15px;
+            line-height: 1.8;
+            color: #333;
+            white-space: pre-wrap;
+            flex-grow: 1;
+        }
+
+        .text-display.empty {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #999;
+            font-style: italic;
+        }
+
+        .btn-copy {
+            align-self: flex-end;
+            padding: 12px 30px;
+            background: #28a745;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: bold;
+            transition: all 0.3s;
+            box-shadow: 0 4px 15px rgba(40, 167, 69, 0.3);
+        }
+
+        .btn-copy:hover {
+            background: #218838;
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(40, 167, 69, 0.4);
+        }
+
+        .btn-copy:active {
+            transform: translateY(0);
+        }
+
+        .copied-message {
+            display: none;
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: #28a745;
+            color: white;
+            padding: 20px 40px;
+            border-radius: 10px;
+            font-weight: bold;
+            font-size: 18px;
+            box-shadow: 0 5px 25px rgba(0,0,0,0.3);
+            z-index: 1000;
+        }
+
+        .copied-message.show {
+            display: block;
+            animation: fadeInOut 2s;
+        }
+
+        @keyframes fadeInOut {
+            0% { opacity: 0; transform: translate(-50%, -60%); }
+            20% { opacity: 1; transform: translate(-50%, -50%); }
+            80% { opacity: 1; transform: translate(-50%, -50%); }
+            100% { opacity: 0; transform: translate(-50%, -40%); }
+        }
+
+        @media (max-width: 768px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+            
+            .sidebar {
+                border-right: none;
+                border-bottom: 2px solid #e0e0e0;
+                max-height: 300px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            📋 Templates - Sistema de Respuestas
+        </div>
+        <div class="main-content">
+            <div class="sidebar" id="sidebar">
+                <!-- Los botones se generarán con JavaScript -->
+            </div>
+            <div class="content-area">
+                <div class="text-display empty" id="textDisplay">
+                    Seleccione una opción del menú lateral
+                </div>
+                <button class="btn-copy" id="copyBtn" onclick="copyText()">
+                    📋 Copiar Texto
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div class="copied-message" id="copiedMessage">
+        ✓ Texto copiado al portapapeles
+    </div>
+
+    <script>
+        const templates = {
+            "Depósito": {
+                "Solicitar Datos": {
+                    "Solicitar comprobante": "Por favor, envíe el comprobante de la recarga realizada exitosamente desde su aplicación de banco o billetera virtual.",
+                    
+                    "Comprobantes sin datos": `Para verificar correctamente su depósito, es necesario que envíe el comprobante donde se muestre:  
+* Monto.  
+* Fecha.  
+* Hora.  
+
+Sin estos datos, cualquier revisión podría ser errónea o, en casos extremos, no procesarse.  
+
+Si desconoce cómo obtenerlo, le recomendamos contactar a su banco para solicitar dicho comprobante.`,
+                    
+                    "Comprobante incompleto": "Por favor envíe el comprobante completo, seleccione la opción *ver comprobante* y envíenos captura del comprobante.",
+                    
+                    "No tiene Hora": `Para poder procesar correctamente su solicitud, es indispensable que nos proporcione un comprobante de su transacción que incluya la hora exacta en que se realizó. Sin este dato no podremos continuar con el trámite.
+
+Le solicitamos enviarlo a la brevedad para poder darle seguimiento y resolver su solicitud de manera adecuada.
+
+Agradecemos su comprensión y quedamos atentos a su envío.`
+                },
+                
+                "Información General": {
+                    "Cómo depositar": `Para depositar en 1win es muy sencillo:  
+
+1. En su cuenta de juego encontrará un botón verde que indica 'Depositar', 'Recargar' o un símbolo de suma '+'. Hay que presionarlo.  
+2. Seleccione la forma de pago que prefiera. (Si no está la forma de pago que desea, no podrá usarla).  
+3. Rellene los campos solicitados. Recuerde que esta información es muy importante, ya que ayudará a que su transferencia sea ligada de forma rápida a su cuenta de juego.  
+   *(En esta sección podrá ver el monto mínimo y máximo para su recarga. Recuerde escribir el monto exacto que desea transferir, ya que, si se equivoca, puede retrasar el proceso de recarga).*  
+4. Complete el pago.  
+5. *(Este paso no aplica para todas las formas de pago)*. Introduzca el código o folio de su comprobante en el campo que lo solicita. En esa pantalla hay un video explicativo sobre cómo hacerlo.  
+
+Si en alguno de estos pasos ocurre algún error, tome una captura de pantalla y envíela por este medio.`,
+                    
+                    "Monto diferente": `Gracias por la espera y paciencia. Comentarle que su depósito no podrá ser procesado debido a que se encuentra cancelado porque su depósito no es el mismo que su solicitud en 1win.
+
+En caso de que los fondos no hayan sido reembolsados, se generará un ticket con el área de soporte para la gestión correspondiente.`,
+                    
+                    "Solicitar extracto dep": `Para poder revisar su caso y verificar el depósito, necesitamos que nos envíe un extracto de depósito emitido por su banco o proveedor financiero, en formato PDF, que abarque desde la fecha del depósito hasta el día de hoy.
+
+Con este documento podremos iniciar la revisión interna correspondiente y, de ser necesario, gestionar un reclamo ante su banco o proveedor financiero.
+
+Quedamos atentos a su envío para poder ayudarle a resolver su situación a la brevedad.`
+                },
+                
+                "Estatus": {
+                    "Depositado": `Muchas gracias por su información.  
+El monto indicado en su comprobante de pago ha sido depositado en su cuenta de juego. Por favor, reinicie la aplicación o recargue la página.`
+                },
+                
+                "Jira": {
+                    "Paso de tiempo el ticket": `He dado seguimiento a su caso, el cual ha excedido el tiempo de resolución estándar. Por ello, solicitaremos al equipo de soporte la priorización inmediata de su problema.  
+
+Permítame explicarle el proceso y la razón de la demora:  
+
+1. Confirmación desde su aplicación bancaria.  
+2. Procesamiento del pago por el proveedor financiero.  
+3. Corroboración de la información en 1win para que se refleje en su cuenta de juego.  
+
+Su caso se ha detenido en el paso 2. Por esta razón, hemos generado una reclamación al proveedor financiero, quien aún no ha brindado una respuesta sobre su saldo.  
+
+En cuanto tengamos novedades, se lo informaremos de inmediato.`
+                }
+            },
+            
+            "Retiro": {
+                "No puede retirar": {
+                    "No jugó el 100%": `Muchas gracias por su información. Los retiros se activan únicamente después de apostar el 100% del monto de cada depósito realizado. Por ejemplo, si el depósito fue de 5,000 pesos, esta cantidad debe utilizarse en apuestas deportivas, en el casino o en el póker.
+
+A su cuenta aún le hace falta jugar xxx para poder activar los retiros.
+
+Jugar no significa perder, por lo que le recomendamos realizar apuestas pequeñas hasta cubrir esta cantidad. Así disminuye el riesgo de perder todo en una única apuesta y aumenta la posibilidad de obtener más ganancias o tener un 94% de retorno.
+
+Si ha apostado en deportes, deberá esperar a que la apuesta concluya para que cuente como jugada.`
+                },
+                
+                "Solicitud Rechazada": {
+                    "Rechazado retiro": `Muchas gracias por su información. Su retiro ha sido rechazado, por lo que no llegó a su cuenta bancaria.
+
+Cuando una solicitud de retiro es cancelada, los fondos regresan inmediatamente a la cuenta de juegos. En múltiples ocasiones, los jugadores, mientras están apostando, ven reembolsado el saldo rechazado, y al no contar con un aviso, no detectan el aumento en su saldo o lo confunden con un premio, un bono o un error visual y lo juegan.
+
+Con el tiempo, recuerdan su retiro y se dan cuenta de que fue rechazado.
+
+Los rechazos provienen del proveedor financiero seleccionado. En este caso, le recomendamos elegir otro método de pago. Desafortunadamente, podemos visualizar que sus fondos fueron jugados en el casino en diversos juegos y horarios.
+
+Cuando realice un retiro o depósito, le recomiendo visitar constantemente la pantalla de desglose de su cuenta para verificar el estado de su solicitud.`,
+                    
+                    "Motivo de rechazo retiro": `Gracias por su información. El motivo de los rechazos puede ser variado y en ocasiones hasta fácil de deducir:
+
+- Se ha intentado en múltiples ocasiones y lo detectan como actividad sospechosa.
+- El banco no acepta transacciones internacionales.
+- El banco tiene su cuenta bloqueada.
+- Se produjo alguna intermitencia durante el envío.
+- El banco tiene un número límite de transacciones por día o semana.
+- La información introducida es incorrecta.
+
+Lamentablemente, al provenir el rechazo de la entidad financiera, no tenemos acceso al motivo exacto de los rechazos.
+
+Le recomiendo volver a intentarlo verificando que cada dato introducido sea correcto, que no haya ningún número erróneo, espacios que no correspondan y las cuentas completas.`
+                },
+                
+                "Estatus": {
+                    "Retiro depositado": `Muchas gracias por su información. Su retiro aparece como transferido a la información de pago introducida.
+
+Si el monto no fue depositado en esta cuenta, por favor, envíe un extracto bancario emitido por el proveedor financiero en formato PDF para revisar su caso y, en dicho caso, generar un reclamo interno hacia su proveedor financiero.
+
+Si desconoce cómo obtener un extracto bancario, le recomiendo ponerse en contacto con atención al cliente de su proveedor financiero.`,
+                    
+                    "Cancelar un retiro": `¿Cómo cancelar un retiro pendiente?
+
+Un retiro pendiente (amarillo) se puede cancelar siguiendo estos pasos:
+
+1. Ve a la sección "Desglose" de tu perfil.
+2. Haz clic en el ícono de cancelar ("X") junto al monto de la transacción.
+
+Si no puedes cancelar el retiro, significa que los fondos ya han sido transferidos y están siendo procesados. En este caso, no se puede cancelar la operación.`
+                }
+            },
+            
+            "Apuestas": {
+                "Solicitar Datos": {
+                    "Pedir apuesta": `Por favor, envíe una captura de pantalla de la boleta de la apuesta.
+
+Puede encontrarla en su historial de apuestas dentro del perfil de usuario.`
+                }
+            },
+            
+            "Otros": {
+                "Eliminar": {
+                    "Motivo": "¿Existe algún motivo por el cual desee eliminar su cuenta en lo que le pueda ayudar?",
+                    
+                    "Desinstalar App": `Muchas gracias, 1win no ha guardado información personal ni bancaria. Por lo tanto, lo más recomendable en este caso es solo cerrar su sesión desde los ajustes del perfil y desinstalar la aplicación. Si no desea acceder, le recomiendo contactar con algún familiar o conocido, explicarle la situación y pedirle que cambie su contraseña para que él tenga el control de sus accesos.`,
+                    
+                    "Enviar email a seguridad": `Entendido. Gracias por ponerse en contacto con nosotros y ojalá sigamos trabajando con usted después de todo.
+Para registrar una solicitud de cierre de su cuenta, escríbanos a nuestro correo electrónico security@1win.social`
+                }
+            }
+        };
+
+        let currentText = "";
+
+        function initializeSidebar() {
+            const sidebar = document.getElementById('sidebar');
+            
+            Object.keys(templates).forEach(category => {
+                // Botón de categoría principal
+                const categoryBtn = document.createElement('button');
+                categoryBtn.className = 'btn-category';
+                categoryBtn.textContent = category;
+                categoryBtn.onclick = () => toggleCategory(category);
+                sidebar.appendChild(categoryBtn);
+                
+                // Contenedor de subcategorías
+                const subcategoriesDiv = document.createElement('div');
+                subcategoriesDiv.className = 'subcategories';
+                subcategoriesDiv.id = `sub-${category}`;
+                
+                Object.keys(templates[category]).forEach(subcategory => {
+                    const subTitle = document.createElement('div');
+                    subTitle.className = 'subcategory-title';
+                    subTitle.textContent = subcategory;
+                    subcategoriesDiv.appendChild(subTitle);
+                    
+                    Object.keys(templates[category][subcategory]).forEach(option => {
+                        const optionBtn = document.createElement('button');
+                        optionBtn.className = 'btn-subcategory';
+                        optionBtn.textContent = option;
+                        optionBtn.onclick = () => displayText(category, subcategory, option);
+                        subcategoriesDiv.appendChild(optionBtn);
+                    });
+                });
+                
+                sidebar.appendChild(subcategoriesDiv);
+            });
+        }
+
+        function toggleCategory(category) {
+            const allSubcategories = document.querySelectorAll('.subcategories');
+            const allButtons = document.querySelectorAll('.btn-category');
+            const targetSub = document.getElementById(`sub-${category}`);
+            
+            allSubcategories.forEach(sub => {
+                if (sub !== targetSub) {
+                    sub.classList.remove('active');
+                }
+            });
+            
+            allButtons.forEach(btn => {
+                if (btn.textContent === category) {
+                    btn.classList.toggle('active');
+                } else {
+                    btn.classList.remove('active');
+                }
+            });
+            
+            targetSub.classList.toggle('active');
+        }
+
+        function displayText(category, subcategory, option) {
+            const textDisplay = document.getElementById('textDisplay');
+            currentText = templates[category][subcategory][option];
+            textDisplay.textContent = currentText;
+            textDisplay.classList.remove('empty');
+        }
+
+        function copyText() {
+            if (!currentText) {
+                alert('No hay texto para copiar. Por favor seleccione una opción primero.');
+                return;
+            }
+            
+            navigator.clipboard.writeText(currentText).then(() => {
+                const message = document.getElementById('copiedMessage');
+                message.classList.add('show');
+                setTimeout(() => {
+                    message.classList.remove('show');
+                }, 2000);
+            }).catch(err => {
+                alert('Error al copiar el texto');
+                console.error('Error:', err);
+            });
+        }
+
+        // Inicializar la página
+        window.onload = initializeSidebar;
+    </script>
+</body>
+</html>
