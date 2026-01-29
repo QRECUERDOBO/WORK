@@ -165,6 +165,126 @@
             transform: translateY(0);
         }
 
+        .btn-add-message {
+            align-self: flex-start;
+            padding: 10px 25px;
+            background: #007bff;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: bold;
+            transition: all 0.3s;
+            margin-bottom: 15px;
+        }
+
+        .btn-add-message:hover {
+            background: #0056b3;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .modal.show {
+            display: flex;
+        }
+
+        .modal-content {
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            width: 90%;
+            max-width: 600px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.3);
+        }
+
+        .modal-header {
+            font-size: 22px;
+            font-weight: bold;
+            margin-bottom: 20px;
+            color: #667eea;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #333;
+        }
+
+        .form-group input,
+        .form-group select,
+        .form-group textarea {
+            width: 100%;
+            padding: 10px;
+            border: 2px solid #ddd;
+            border-radius: 5px;
+            font-size: 14px;
+            font-family: inherit;
+        }
+
+        .form-group textarea {
+            min-height: 150px;
+            resize: vertical;
+        }
+
+        .form-group input:focus,
+        .form-group select:focus,
+        .form-group textarea:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .modal-buttons {
+            display: flex;
+            gap: 10px;
+            justify-content: flex-end;
+            margin-top: 25px;
+        }
+
+        .btn-modal {
+            padding: 10px 25px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: bold;
+            transition: all 0.3s;
+        }
+
+        .btn-modal.save {
+            background: #28a745;
+            color: white;
+        }
+
+        .btn-modal.save:hover {
+            background: #218838;
+        }
+
+        .btn-modal.cancel {
+            background: #dc3545;
+            color: white;
+        }
+
+        .btn-modal.cancel:hover {
+            background: #c82333;
+        }
+
         .copied-message {
             display: none;
             position: fixed;
@@ -216,6 +336,9 @@
                 <!-- Los botones se generarán con JavaScript -->
             </div>
             <div class="content-area">
+                <button class="btn-add-message" onclick="openModal()">
+                    ➕ Agregar Mensaje
+                </button>
                 <div class="text-display empty" id="textDisplay">
                     Seleccione una opción del menú lateral
                 </div>
@@ -230,8 +353,57 @@
         ✓ Texto copiado al portapapeles
     </div>
 
+    <!-- Modal para agregar mensaje -->
+    <div class="modal" id="addMessageModal">
+        <div class="modal-content">
+            <div class="modal-header">➕ Agregar Nuevo Mensaje</div>
+            <form id="addMessageForm">
+                <div class="form-group">
+                    <label>Categoría</label>
+                    <select id="categorySelect" required>
+                        <option value="">-- Seleccione una categoría --</option>
+                    </select>
+                </div>
+                
+                <div class="form-group">
+                    <label>Nueva Categoría (opcional)</label>
+                    <input type="text" id="newCategory" placeholder="Deja vacío para usar categoría existente">
+                </div>
+                
+                <div class="form-group">
+                    <label>Subcategoría</label>
+                    <input type="text" id="subcategory" placeholder="Ej: Solicitar Datos" required>
+                </div>
+                
+                <div class="form-group">
+                    <label>Título del Mensaje</label>
+                    <input type="text" id="messageTitle" placeholder="Ej: Solicitar comprobante" required>
+                </div>
+                
+                <div class="form-group">
+                    <label>Mensaje</label>
+                    <textarea id="messageText" placeholder="Escribe el contenido del mensaje aquí..." required></textarea>
+                </div>
+                
+                <div class="modal-buttons">
+                    <button type="button" class="btn-modal cancel" onclick="closeModal()">Cancelar</button>
+                    <button type="submit" class="btn-modal save">💾 Guardar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
     <script>
-        const templates = {
+        let currentText = "";
+        let templates = {};
+
+        // Cargar templates desde localStorage o usar valores por defecto
+        function loadTemplates() {
+            const savedTemplates = localStorage.getItem('templates');
+            if (savedTemplates) {
+                templates = JSON.parse(savedTemplates);
+            } else {
+                templates = {
             "Depósito": {
                 "Solicitar Datos": {
                     "Solicitar comprobante": "Por favor, envíe el comprobante de la recarga realizada exitosamente desde su aplicación de banco o billetera virtual.",
@@ -370,11 +542,93 @@ Para registrar una solicitud de cierre de su cuenta, escríbanos a nuestro corre
                 }
             }
         };
+                saveTemplates();
+            }
+        }
 
-        let currentText = "";
+        // Guardar templates en localStorage
+        function saveTemplates() {
+            localStorage.setItem('templates', JSON.stringify(templates));
+        }
+
+        function openModal() {
+            const modal = document.getElementById('addMessageModal');
+            const categorySelect = document.getElementById('categorySelect');
+            
+            // Limpiar el formulario
+            document.getElementById('addMessageForm').reset();
+            
+            // Llenar el select con las categorías existentes
+            categorySelect.innerHTML = '<option value="">-- Seleccione una categoría --</option>';
+            Object.keys(templates).forEach(category => {
+                const option = document.createElement('option');
+                option.value = category;
+                option.textContent = category;
+                categorySelect.appendChild(option);
+            });
+            
+            modal.classList.add('show');
+        }
+
+        function closeModal() {
+            const modal = document.getElementById('addMessageModal');
+            modal.classList.remove('show');
+        }
+
+        // Manejar el envío del formulario
+        document.addEventListener('DOMContentLoaded', function() {
+            document.getElementById('addMessageForm').addEventListener('submit', function(e) {
+                e.preventDefault();
+                
+                const categorySelect = document.getElementById('categorySelect').value;
+                const newCategory = document.getElementById('newCategory').value.trim();
+                const subcategory = document.getElementById('subcategory').value.trim();
+                const messageTitle = document.getElementById('messageTitle').value.trim();
+                const messageText = document.getElementById('messageText').value.trim();
+                
+                // Determinar qué categoría usar
+                const category = newCategory || categorySelect;
+                
+                if (!category) {
+                    alert('Por favor seleccione una categoría o cree una nueva');
+                    return;
+                }
+                
+                // Crear la estructura si no existe
+                if (!templates[category]) {
+                    templates[category] = {};
+                }
+                
+                if (!templates[category][subcategory]) {
+                    templates[category][subcategory] = {};
+                }
+                
+                // Agregar el mensaje
+                templates[category][subcategory][messageTitle] = messageText;
+                
+                // Guardar en localStorage
+                saveTemplates();
+                
+                // Reiniciar el sidebar
+                initializeSidebar();
+                
+                // Cerrar modal
+                closeModal();
+                
+                // Mostrar confirmación
+                const message = document.getElementById('copiedMessage');
+                message.textContent = '✓ Mensaje guardado exitosamente';
+                message.classList.add('show');
+                setTimeout(() => {
+                    message.classList.remove('show');
+                    message.textContent = '✓ Texto copiado al portapapeles';
+                }, 2000);
+            });
+        });
 
         function initializeSidebar() {
             const sidebar = document.getElementById('sidebar');
+            sidebar.innerHTML = ''; // Limpiar sidebar
             
             Object.keys(templates).forEach(category => {
                 // Botón de categoría principal
@@ -456,7 +710,10 @@ Para registrar una solicitud de cierre de su cuenta, escríbanos a nuestro corre
         }
 
         // Inicializar la página
-        window.onload = initializeSidebar;
+        window.onload = function() {
+            loadTemplates();
+            initializeSidebar();
+        };
     </script>
 </body>
 </html>
